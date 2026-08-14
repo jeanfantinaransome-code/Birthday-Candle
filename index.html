@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090611">
+<title>Birthday Candle</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}
+body{font-family:system-ui,-apple-system,sans-serif;background:radial-gradient(circle at 50% 25%,#30203d,#090611 72%);color:#fff}
+.app{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:18px}
+h1{font-size:clamp(30px,8vw,48px);margin:0 0 4px}.sub{opacity:.75;margin:0 0 8px}
+.scene{position:relative;width:min(360px,88vw);height:430px;display:flex;align-items:flex-end;justify-content:center}
+.cake{position:absolute;bottom:35px;width:300px;height:135px;border-radius:18px 18px 30px 30px;background:linear-gradient(#e9a0b5,#bd5275);box-shadow:0 22px 35px #0008,inset 0 10px 10px #ffd9e355}
+.cake:before{content:"";position:absolute;left:0;right:0;top:42px;height:7px;background:#ffeef3;border-radius:9px;box-shadow:0 43px #ffeef3}
+.candle{position:absolute;bottom:158px;width:34px;height:135px;border-radius:8px;background:linear-gradient(90deg,#e8c79b,#fff0c8 45%,#c99c6b);box-shadow:inset 4px 0 7px #9b6d3c55,3px 4px 10px #0008;z-index:2}
+.wick{position:absolute;bottom:288px;width:5px;height:22px;background:#21150f;border-radius:50%;z-index:3}
+.flame{position:absolute;bottom:300px;width:48px;height:78px;border-radius:55% 45% 58% 42%;z-index:4;background:radial-gradient(ellipse at 50% 70%,#fff 0 10%,#fff3a3 11% 34%,#ffb12b 35% 64%,#e84d12 65% 72%,transparent 73%);filter:drop-shadow(0 0 20px #ff9d2f);animation:f .12s infinite alternate}
+@keyframes f{to{transform:translateY(-5px) rotate(3deg) scale(.95)}}.off{display:none}
+button{border:0;border-radius:999px;padding:15px 25px;background:#fff;color:#180d20;font-size:17px;font-weight:800;box-shadow:0 8px 25px #0006}
+#status{min-height:28px;font-weight:700;margin:4px 0 9px}.meter{width:min(300px,75vw);height:7px;background:#fff2;border-radius:10px;overflow:hidden}.bar{height:100%;width:0;background:#fff;transition:.05s}
+#win{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;background:#08050dcc;z-index:20}
+#win.show{display:flex}#win h2{font-size:clamp(40px,12vw,68px);margin:0}#win p{font-size:22px}
+.conf{position:fixed;inset:0;pointer-events:none;z-index:30}.bit{position:absolute;top:-15px;width:8px;height:18px;animation:fall 3s linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+</style></head>
+<body><main class="app">
+<h1>🎂 Happy Birthday</h1><p class="sub">Make a wish and blow out the candle</p>
+<div class="scene"><div class="wick"></div><div id="flame" class="flame"></div><div class="candle"></div><div class="cake"></div></div>
+<div class="meter"><div id="bar" class="bar"></div></div><div id="status">Tap Start, allow microphone, then blow.</div>
+<button id="start">🎤 Start Candle</button>
+<div id="win"><h2>🎉 Happy Birthday!</h2><p>Your wish has been made ❤️</p></div><div id="conf" class="conf"></div>
+</main>
+<script>
+let analyser,data,dead=false,frames=0;
+const flame=document.getElementById('flame'),status=document.getElementById('status'),bar=document.getElementById('bar');
+async function start(){
+ try{
+  if(!navigator.mediaDevices?.getUserMedia) throw 0;
+  const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  const C=window.AudioContext||window.webkitAudioContext,ctx=new C();
+  analyser=ctx.createAnalyser();analyser.fftSize=1024;
+  ctx.createMediaStreamSource(stream).connect(analyser);data=new Uint8Array(analyser.fftSize);
+  status.textContent='💨 Blow toward the phone!';
+  document.getElementById('start').style.display='none';loop();
+ }catch(e){status.textContent='Please allow microphone access, then reload the page.'}
+}
+function loop(){
+ if(dead)return;analyser.getByteTimeDomainData(data);let s=0;
+ for(const n of data){let x=(n-128)/128;s+=x*x}
+ let rms=Math.sqrt(s/data.length),power=Math.min(100,rms*650);bar.style.width=power+'%';
+ frames=power>25?frames+1:Math.max(0,frames-2);
+ if(frames>10)out(); requestAnimationFrame(loop)
+}
+function out(){
+ dead=true;flame.classList.add('off');status.textContent='✨ You blew out the candle!';
+ document.getElementById('win').classList.add('show');
+ const box=document.getElementById('conf'),colors=['#fff','#ffd166','#ff6b9d','#8ee8ff','#c7a1ff'];
+ for(let i=0;i<100;i++){let b=document.createElement('i');b.className='bit';b.style.left=Math.random()*100+'%';b.style.background=colors[i%colors.length];b.style.animationDelay=Math.random()*1.5+'s';box.appendChild(b)}
+}
+document.getElementById('start').onclick=start;
+document.getElementById('win').onclick=()=>location.reload();
+</script></body></html>
